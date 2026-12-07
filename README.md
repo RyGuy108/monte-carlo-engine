@@ -1,58 +1,20 @@
 # Monte Carlo Option-Pricing Engine
 
-A reproducible, memory-bounded Python engine for pricing European options under
-risk-neutral geometric Brownian motion. It reports confidence intervals,
-validates estimates against Black--Scholes, supports antithetic and control
-variates, and plots payoff distributions and estimator convergence.
+A Python implementation for pricing European calls and puts under risk-neutral geometric Brownian motion. It reports the price estimate, standard error, and confidence interval alongside the Black–Scholes value.
 
-## Quick start
+## How it works
 
-Python 3.11 or newer is required.
+The [simulation module](src/mc_engine/simulation.py) generates terminal prices directly because a European payoff only depends on the price at expiry. The [pricing module](src/mc_engine/pricing.py) processes samples in batches and combines running moments to bound memory use. It can pair antithetic draws and use a control variate to reduce variance. Confidence intervals account for the effective number of independent observations.
+
+## Run locally
+
+Use Python 3.11+.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e ".[dev]"
-pytest
+python -m pip install -e '.[dev]'
 mc-engine demo
 ```
 
-The demo prices an at-the-money call with 200,000 paths and writes
-`outputs/demo/pricing_diagnostics.png`.
-
-Run a custom experiment:
-
-```bash
-mc-engine price \
-  --spot 100 \
-  --strike 105 \
-  --rate 0.04 \
-  --dividend-yield 0.01 \
-  --volatility 0.25 \
-  --maturity 1.5 \
-  --type call \
-  --simulations 1000000 \
-  --seed 42 \
-  --antithetic \
-  --control-variate \
-  --plot outputs/custom.png
-```
-
-Add `--json` for a machine-readable result. Run `python examples/benchmark.py`
-to compare baseline and variance-reduced estimators at equal path counts.
-
-## Model and estimator
-
-Under the risk-neutral measure with continuous dividend yield `q`:
-
-```text
-S_T = S_0 exp((r - q - sigma^2/2)T + sigma sqrt(T) Z)
-V   = exp(-rT) E[payoff(S_T)]
-```
-
-European products use direct terminal sampling. Generating full paths here would
-increase time and memory without adding information.
-
-The result includes the estimate, standard error, confidence interval, simulated
-path count, effective independent sample count, and active variance-reduction
-method.
+The demo writes pricing diagnostics to `outputs/demo/pricing_diagnostics.png`. Run `mc-engine price --help` to set the market and simulation inputs, or `python examples/benchmark.py` to compare variance-reduction methods at equal path counts. Run `python -m pytest` for tests.
